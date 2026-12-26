@@ -1,0 +1,6 @@
+pixi init my_cv_project
+cd my_cv_project
+pixi add numba numpy opencv
+
+pixi shell
+python main.py

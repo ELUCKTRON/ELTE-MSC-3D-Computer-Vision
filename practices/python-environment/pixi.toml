@@ -1,0 +1,13 @@
+[workspace]
+authors = ["ELUCKTRON"]
+channels = ["conda-forge"]
+name = "my_cv_pr"
+platforms = ["win-64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+numba = ">=0.67.0,<0.68"
+numpy = ">=2.5.3,<3"
+opencv = ">=5.0.0,<6"
