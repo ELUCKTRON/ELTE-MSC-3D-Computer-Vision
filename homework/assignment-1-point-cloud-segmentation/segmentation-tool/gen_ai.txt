@@ -1,0 +1,73 @@
+GenAI usage - Assignment 1 (point cloud segmentation)
+=====================================================
+
+Tool: Claude (Anthropic), chat interface, November 2026.
+
+How I used it
+-------------
+I used Claude as a tutor and coding assistant. In a first chat I asked for a full
+reference and study material (topics: least squares, Lagrange / A h = 0,
+plane and sphere fitting, RANSAC). Because of time pressure I used AI for planing
+and learning parts that i was unfimiliar with. In a second chat I rebuilt the program step by step together with
+Claude: for every function I asked what it does, what its inputs/outputs are and why it
+is needed, changed parts of it, ran it on Frame7735 and checked the result in CloudCompare.
+I chose the "simpler" pipeline (planes first, then the sphere) because I can explain all
+of it with the course methods.
+
+What was written by whom
+------------------------
+my_io.py
+  - read_pcd: I wrote the first version . Claude found and
+    fixed my bugs 
+  - write_ply: written by Claude (I did not know the PLY format) but learned.
+
+ransac.py
+  - Plane part done to be close to stay close to the formulas by me
+    (unit_n, n^T p written as n @ P.T) and Claude found my bug of returning the
+    non-normalized normal.
+  - Sphere part (normalization, fit_sphere, distance_point_sphere, ransac_sphere): from
+    the reference explaination and fix bug Claude explained the algebraic sphere fit and the sqrt(3)
+    normalization.
+  - The formula comments above the lines were added with Claude's help.
+
+main.py
+  - extract_planes, plane_colors, colorize: built step by step with Claude, tested by me.
+  - estimate_threshold, sphere_members, drop_small_planes, segments,
+    Params: written with help of Claude, explained to me and typed line by line afterwards
+    base on the design that
+    I chose the design (planes first, then sphere) and widened the hue range
+    skipped near yellow after seeing the result in CloudCompare.
+
+Main prompts (shortened) and answers (summary)
+----------------------------------------------
+1. "help me do it one function at a time and explain why we did that"
+   -> plan: venv / requirements -> main skeleton -> I/O -> RANSAC plane -> plane loop
+      -> sphere -> README.
+2. "how to print sys.stderr?" -> print(..., file=sys.stderr), errors go to stderr.
+3. "we read the file, then separate the first 10 lines as header?"
+   -> no fixed count: read header lines until DATA, use FIELDS to find x, y, z.
+4. "create the fix, keep my variable names" (read_pcd) -> corrected function.
+5. "why write? write where?" / "do I need the header?" -> the output PLY, its header is
+   required by the format.
+6. "why do we start with 3 points? I thought RANSAC picks the line with the lowest
+   squared distance" -> RANSAC counts inliers within a threshold; summing squared
+   distances is least squares and is ruined by outliers (other walls, the ball).
+7. "why smallest eigenvalue?" -> the eigenvalue equals the sum of squared distances
+   along that direction; the smallest one is the plane normal.
+8. "explain how to fit a sphere" -> expand (x-cx)^2+... = r^2 into
+   a(x^2+y^2+z^2)+bx+cy+ez+f = 0, one row [x^2+y^2+z^2, x, y, z, 1] per point,
+   A h = 0, h = smallest eigenvector of A^T A, centre = -(b,c,e)/(2a),
+   r^2 = ||centre||^2 - f/a; normalize first (mean distance sqrt(3)) for a
+   well-conditioned A^T A.
+9. "why rng with a seed?" -> reproducible results.
+10. "explain estimate_threshold / drop_small_planes / labels"
+    -> line-by-line explanations (MAD noise estimate, sequential RANSAC,
+       free[inliers] index mapping, labels as one id per point).
+11. "why UNLABELED / SPHERE constants and the Params class?" -> named constants instead
+    of magic numbers; all settings in one place, all relative or statistical.
+12. "how does colorize work?" -> grey for all, one HSV hue per plane (skipping yellow),
+    yellow for the sphere.
+
+Result
+------
+Frame7735: threshold 16.19 mm, 6 planes, sphere r = 242.8 mm (17319 points), ~2 s.
